@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tỏ Tình Cho Mèo Cưng 💕</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 90%;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 3em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .cat-emoji {
+            font-size: 4em;
+            display: inline-block;
+            animation: rotate 3s linear infinite;
+            margin: 20px 0;
+        }
+
+        @keyframes rotate {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-10deg); }
+        }
+
+        .message {
+            font-size: 1.2em;
+            color: #333;
+            line-height: 1.8;
+            margin: 25px 0;
+        }
+
+        .hearts {
+            font-size: 2em;
+            margin: 20px 0;
+            letter-spacing: 10px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 35px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .yes-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .yes-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 25px rgba(245, 87, 108, 0.4);
+        }
+
+        .no-btn {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .no-btn:hover {
+            transform: translateX(20px);
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .result-text {
+            font-size: 2em;
+            font-weight: bold;
+            color: #f5576c;
+            margin-bottom: 20px;
+        }
+
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            font-size: 2em;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .hearts-float {
+            position: fixed;
+            pointer-events: none;
+            font-size: 1.5em;
+            animation: float 3s ease-in forwards;
+        }
+
+        @keyframes float {
+            0% {
+                opacity: 1;
+                transform: translateY(0) translateX(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) translateX(30px);
+            }
+        }
+
+        .button-group.hide {
+            display: none;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .reset-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">Yêu Anh Mèo!</h1>
+            <div class="cat-emoji">🐱</div>
+        </div>
+
+        <div class="message">
+            <p>Anh mèo yêu quý của em,</p>
+            <p>Em muốn nói rằng:</p>
+        </div>
+
+        <div class="hearts">❤️ 💕 ❤️</div>
+
+        <div class="message">
+            <p>Em yêu những khoảnh khắc cùng anh,<br>
+            Yêu những âu yếu và lanh lợi của anh,<br>
+            Yêu cách anh vuốt lên em mỗi sáng thức dậy!</p>
+        </div>
+
+        <div class="button-group" id="buttonGroup">
+            <button class="yes-btn" onclick="celebrate()">Anh cũng yêu em ❤️</button>
+            <button class="no-btn" onclick="dodge()">Không...có thể</button>
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-text">🎉 Tuyệt vời! 🎉</div>
+            <p style="font-size: 1.2em; margin: 15px 0;">Em rất yêu anh mèo cưng!</p>
+            <button class="reset-btn" onclick="reset()">Tỏ Tình Lại</button>
+        </div>
+    </div>
+
+    <script>
+        function celebrate() {
+            const group = document.getElementById('buttonGroup');
+            const result = document.getElementById('result');
+            
+            group.classList.add('hide');
+            result.classList.add('show');
+
+            for (let i = 0; i < 30; i++) {
+                createConfetti();
+                createFloatingHeart();
+            }
+        }
+
+        function createConfetti() {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.textContent = ['🎉', '🐱', '💕', '🌹', '✨'][Math.floor(Math.random() * 5)];
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.top = '-10px';
+            confetti.style.delay = Math.random() * 0.5 + 's';
+            document.body.appendChild(confetti);
+
+            setTimeout(() => confetti.remove(), 3000);
+        }
+
+        function createFloatingHeart() {
+            const heart = document.createElement('div');
+            heart.className = 'hearts-float';
+            heart.textContent = '❤️';
+            heart.style.left = Math.random() * window.innerWidth + 'px';
+            heart.style.top = window.innerHeight - 10 + 'px';
+            heart.style.delay = Math.random() * 0.5 + 's';
+            document.body.appendChild(heart);
+
+            setTimeout(() => heart.remove(), 3000);
+        }
+
+        function dodge() {
+            const btn = event.target;
+            const x = Math.random() * (window.innerWidth - 100);
+            const y = Math.random() * (window.innerHeight - 50);
+            
+            btn.style.position = 'fixed';
+            btn.style.left = x + 'px';
+            btn.style.top = y + 'px';
+        }
+
+        function reset() {
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('buttonGroup').classList.remove('hide');
+        }
+    </script>
+</body>
+</html>

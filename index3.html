@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎉 Chúc Mừng Sinh Nhật Bạn 🎉</title>
+
+  <style>
+    @import url('https://fonts.cdnfonts.com/css/poppins');
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #000;
+      font-family: 'Poppins', sans-serif;
+      overflow: hidden;
+      position: relative;
+      height: 100vh;
+    }
+
+    /* Nền gradient động */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(45deg, #ff3cac, #784ba0, #2b86c5, #ff3cac);
+      background-size: 400%;
+      animation: gradientBG 15s ease infinite;
+      opacity: 0.25;
+      z-index: -1;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .banner {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Nút mở quà */
+    #giftBtn {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+      background: linear-gradient(45deg, #ff3cac, #784ba0, #2b86c5);
+      color: white;
+      border: none;
+      padding: 20px 40px;
+      border-radius: 15px;
+      cursor: pointer;
+      z-index: 10;
+      box-shadow: 0 0 20px #fff;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.1); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    /* Chữ chúc mừng */
+    #hbdText {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 2.8em;
+      font-weight: bold;
+      color: #fff;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      z-index: 5;
+      text-shadow: 0 0 20px #ff0, 0 0 40px #f0f, 0 0 60px #0ff;
+      animation: glow 3s ease-in-out infinite;
+    }
+
+    #hbdText:not(.hidden) { opacity: 1; }
+
+    @keyframes glow {
+      0%, 100% { text-shadow: 0 0 20px #ff0, 0 0 40px #f0f, 0 0 60px #0ff; }
+      50% { text-shadow: 0 0 40px #ff0, 0 0 60px #f0f, 0 0 80px #0ff; }
+    }
+
+    /* Bánh sinh nhật */
+    .cake {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 350px;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      z-index: 6;
+    }
+
+    .cake:not(.hidden) {
+      opacity: 1;
+      animation: bounce 0.5s ease-in-out;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-20px); }
+    }
+
+    /* Ảnh bay loạn */
+    .floating-image {
+      position: absolute;
+      border-radius: 15px;
+      animation: floatRandom linear infinite;
+      box-shadow: 0 0 15px rgba(255,255,255,0.6);
+      opacity: 0.8;
+    }
+
+    @keyframes floatRandom {
+      from { transform: translate(0, 0) rotate(0deg); }
+      to { transform: translate(var(--xMove), var(--yMove)) rotate(var(--rot)); }
+    }
+
+    #fireworks {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+  <div class="banner">
+    <button id="giftBtn">🎁 MỞ QUÀ NGAY</button>
+    <div id="hbdText" class="hidden">
+      <pre>🎉 CHÚC MỪNG SINH NHẬT BẠN 🎉</pre>
+    </div>
+    
+    <script>
+      setTimeout(function() {
+        window.location.href = "index2.html";
+      }, 7000); // sau 3 giây
+    </script>
+    
+
+    <img class="cake hidden" src="cake.png" alt="Bánh sinh nhật">
+    <audio id="birthday-audio" src="hpbd.mp3" preload="auto"></audio>
+    <canvas id="fireworks"></canvas>
+  </div>
+
+  <script src="phaohoa.js"></script>
+  <script>
+    const btn = document.getElementById('giftBtn');
+    const text = document.getElementById('hbdText');
+    const cake = document.querySelector('.cake');
+    const audio = document.getElementById('birthday-audio');
+    const banner = document.querySelector('.banner');
+
+    // Danh sách ảnh
+    const images = [
+      'anh1.jpg', 'anh2.jpg', 'anh3.jpg', 'anh4.jpg', 'anh5.jpg',
+      'anh6.jpg', 'anh7.jpg', 'anh8.jpg', 'anh9.jpg', 'anh10.jpg'
+    ];
+
+    btn.addEventListener('click', () => {
+      btn.classList.add('hidden');
+      text.classList.remove('hidden');
+      cake.classList.remove('hidden');
+      audio.play();
+      createFloatingImages();
+    });
+
+    function createFloatingImages() {
+      for (let i = 0; i < 25; i++) { // số ảnh bay
+        const img = document.createElement('img');
+        img.src = images[Math.floor(Math.random() * images.length)];
+        img.className = 'floating-image';
+
+        // Random vị trí, kích thước, chuyển động
+        const size = Math.random() * 150 + 100; // 100–250px
+        img.style.width = `${size}px`;
+        img.style.left = `${Math.random() * 100}vw`;
+        img.style.top = `${Math.random() * 100}vh`;
+        img.style.setProperty('--xMove', `${(Math.random() - 0.5) * 400}px`);
+        img.style.setProperty('--yMove', `${(Math.random() - 0.5) * 400}px`);
+        img.style.setProperty('--rot', `${Math.random() * 720 - 360}deg`);
+        img.style.animationDuration = `${Math.random() * 15 + 10}s`;
+
+        banner.appendChild(img);
+      }
+    }
+  </script>
+</body>
+</html>

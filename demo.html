@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Đẩy Trụ 5v5</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            overflow: hidden;
+            color: white;
+        }
+        
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: linear-gradient(135deg, #0a3d62 0%, #1a1a2e 100%);
+            overflow: hidden;
+        }
+        
+        canvas {
+            display: block;
+            border: 2px solid #00ff00;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .team-info {
+            position: absolute;
+            display: flex;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .team-blue {
+            top: 20px;
+            left: 20px;
+            color: #00ccff;
+        }
+        
+        .team-red {
+            top: 20px;
+            right: 20px;
+            color: #ff3333;
+            flex-direction: row-reverse;
+        }
+        
+        .team-stat {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: 2px solid currentColor;
+        }
+        
+        .towers-destroyed {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        #gameStatus {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px 60px;
+            border-radius: 10px;
+            text-align: center;
+            border: 3px solid #00ff00;
+            display: none;
+            z-index: 1000;
+        }
+        
+        #gameStatus h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        #gameStatus button {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #00ff00;
+            color: black;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        #gameStatus button:hover {
+            background: #00cc00;
+        }
+        
+        .info-text {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            font-size: 14px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="ui">
+            <div class="team-info team-blue">
+                <div class="team-stat">
+                    <div>Đội Xanh</div>
+                    <div class="towers-destroyed" id="blueTowers">Trụ: 3</div>
+                </div>
+            </div>
+            <div class="team-info team-red">
+                <div class="team-stat">
+                    <div>Đội Đỏ</div>
+                    <div class="towers-destroyed" id="redTowers">Trụ: 3</div>
+                </div>
+            </div>
+        </div>
+        <div id="gameStatus">
+            <h2 id="statusText">Đội Xanh Thắng!</h2>
+            <button onclick="location.reload()">Chơi Lại</button>
+        </div>
+        <div class="info-text">Kéo chuột để di chuyển | Click phải để tấn công</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Hệ thống game
+        const game = {
+            towers: [],
+            heroes: [],
+            bullets: [],
+            particles: [],
+            gameOver: false,
+            winner: null
+        };
+
+        // Class Hero
+        class Hero {
+            constructor(x, y, team, type) {
+                this.x = x;
+                this.y = y;
+                this.team = team; // 'blue' hoặc 'red'
+                this.type = type; // 'warrior', 'mage', 'archer'
+                this.width = 30;
+                this.height = 30;
+                this.speed = 2 + (type === 'archer' ? 1 : 0);
+                this.health = type === 'warrior' ? 150 : 100;
+                this.maxHealth = this.health;
+                this.attackRange = type === 'archer' ? 150 : 60;
+                this.attackDamage = type === 'warrior' ? 25 : 20;
+                this.attackSpeed = 1.5;
+                this.attackCooldown = 0;
+                this.targetX = x;
+                this.targetY = y;
+                this.target = null;
+                this.color = team === 'blue' ? '#00ccff' : '#ff3333';
+            }
+
+            update() {
+                // Di chuyển tới target
+                const dx = this.targetX - this.x;
+                const dy = this.targetY - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist > 5) {
+                    this.x += (dx / dist) * this.speed;
+                    this.y += (dy / dist) * this.speed;
+                }
+
+                // Tìm enemy gần nhất
+                this.target = null;
+                let minDist = this.attackRange;
+                
+                for (let hero of game.heroes) {
+                    if (hero.team !== this.team) {
+                        const d = Math.hypot(hero.x - this.x, hero.y - this.y);
+                        if (d < minDist) {
+                            minDist = d;
+                            this.target = hero;
+                        }
+                    }
+                }
+
+                // Tấn công
+                if (this.target && this.attackCooldown <= 0) {
+                    this.attack(this.target);
+                    this.attackCooldown = this.attackSpeed;
+                }
+
+                this.attackCooldown -= 0.016;
+
+                // Đặt lại trạng thái
+                if (this.health <= 0) {
+                    return false;
+                }
+                return true;
+            }
+
+            attack(target) {
+                const dx = target.x - this.x;
+                const dy = target.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (this.type === 'archer') {
+                    // Tạo viên đạn
+                    game.bullets.push({
+                        x: this.x,
+                        y: this.y,
+                        vx: (dx / dist) * 5,
+                        vy: (dy / dist) * 5,
+                        damage: this.attackDamage,
+                        team: this.team,
+                        target: target
+                    });
+                } else {
+                    // Tấn công trực tiếp
+                    target.health -= this.attackDamage;
+                    createParticles(target.x, target.y, 5, '#ffff00');
+                }
+            }
+
+            draw() {
+                // Vẽ nhân vật
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - this.width/2, this.y - this.height/2, this.width, this.height);
+                
+                // Vẽ thanh máu
+                const healthBarWidth = this.width;
+                const healthBarHeight = 5;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(this.x - healthBarWidth/2, this.y - this.height/2 - 15, healthBarWidth, healthBarHeight);
+                
+                const healthPercent = this.health / this.maxHealth;
+                ctx.fillStyle = healthPercent > 0.3 ? '#00ff00' : '#ff0000';
+                ctx.fillRect(this.x - healthBarWidth/2, this.y - this.height/2 - 15, healthBarWidth * healthPercent, healthBarHeight);
+                
+                // Vẽ phạm vi tấn công nếu được chọn
+                if (this.target) {
+                    ctx.strokeStyle = 'rgba(255, 255, 0, 0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.attackRange, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Class Tower
+        class Tower {
+            constructor(x, y, team) {
+                this.x = x;
+                this.y = y;
+                this.team = team;
+                this.width = 40;
+                this.height = 40;
+                this.health = 300;
+                this.maxHealth = 300;
+                this.attackRange = 200;
+                this.attackDamage = 40;
+                this.attackCooldown = 0;
+                this.color = team === 'blue' ? '#0066ff' : '#ff0000';
+            }
+
+            update() {
+                // Tìm enemy gần nhất
+                let target = null;
+                let minDist = this.attackRange;
+                
+                for (let hero of game.heroes) {
+                    if (hero.team !== this.team) {
+                        const d = Math.hypot(hero.x - this.x, hero.y - this.y);
+                        if (d < minDist) {
+                            minDist = d;
+                            target = hero;
+                        }
+                    }
+                }
+
+                // Tấn công
+                if (target && this.attackCooldown <= 0) {
+                    target.health -= this.attackDamage;
+                    createParticles(target.x, target.y, 8, '#ffff00');
+                    this.attackCooldown = 1.5;
+                }
+
+                this.attackCooldown -= 0.016;
+                return this.health > 0;
+            }
+
+            draw() {
+                // Vẽ trụ
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - this.width/2, this.y - this.height/2, this.width, this.height);
+                
+                // Vẽ thanh máu
+                const healthBarWidth = this.width;
+                const healthBarHeight = 5;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(this.x - healthBarWidth/2, this.y - this.height/2 - 15, healthBarWidth, healthBarHeight);
+                
+                const healthPercent = this.health / this.maxHealth;
+                ctx.fillStyle = '#00ff00';
+                ctx.fillRect(this.x - healthBarWidth/2, this.y - this.height/2 - 15, healthBarWidth * healthPercent, healthBarHeight);
+            }
+        }
+
+        // Hàm tạo hạt
+        function createParticles(x, y, count, color) {
+            for (let i = 0; i < count; i++) {
+                game.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - 2,
+                    life: 1,
+                    color: color
+                });
+            }
+        }
+
+        // Khởi tạo game
+        function initGame() {
+            game.towers = [];
+            game.heroes = [];
+            game.bullets = [];
+            game.particles = [];
+            game.gameOver = false;
+            game.winner = null;
+
+            // Tạo trụ Xanh (trái)
+            game.towers.push(new Tower(150, canvas.height / 2, 'blue'));
+            
+            // Tạo trụ Đỏ (phải)
+            game.towers.push(new Tower(canvas.width - 150, canvas.height / 2, 'red'));
+
+            // Tạo heroes Xanh
+            const blueY = [canvas.height * 0.3, canvas.height * 0.4, canvas.height * 0.5, canvas.height * 0.6, canvas.height * 0.7];
+            const blueTypes = ['warrior', 'mage', 'archer', 'warrior', 'mage'];
+            
+            blueY.forEach((y, i) => {
+                game.heroes.push(new Hero(200, y, 'blue', blueTypes[i]));
+            });
+
+            // Tạo heroes Đỏ
+            const redY = [canvas.height * 0.3, canvas.height * 0.4, canvas.height * 0.5, canvas.height * 0.6, canvas.height * 0.7];
+            const redTypes = ['warrior', 'mage', 'archer', 'warrior', 'mage'];
+            
+            redY.forEach((y, i) => {
+                game.heroes.push(new Hero(canvas.width - 200, y, 'red', redTypes[i]));
+            });
+        }
+
+        // Xử lý điều khiển chuột
+        let selectedHeroes = [];
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            // Chọn nhân vật
+            if (e.buttons === 1) { // Kéo chuột trái
+                for (let hero of game.heroes) {
+                    if (hero.team === 'blue') {
+                        const dist = Math.hypot(hero.x - mouseX, hero.y - mouseY);
+                        if (dist < 50) {
+                            hero.targetX = mouseX;
+                            hero.targetY = mouseY;
+                        }
+                    }
+                }
+            }
+        });
+
+        // Update game
+        function update() {
+            if (game.gameOver) return;
+
+            // Update heroes
+            game.heroes = game.heroes.filter(h => h.update());
+
+            // Update towers
+            game.towers = game.towers.filter(t => t.update());
+
+            // Update bullets
+            for (let bullet of game.bullets) {
+                bullet.x += bullet.vx;
+                bullet.y += bullet.vy;
+
+                // Kiểm tra va chạm
+                const d = Math.hypot(bullet.target.x - bullet.x, bullet.target.y - bullet.y);
+                if (d < 15) {
+                    bullet.target.health -= bullet.damage;
+                    createParticles(bullet.x, bullet.y, 5, '#ffff00');
+                    bullet.vx = 0;
+                    bullet.vy = 0;
+                }
+            }
+
+            game.bullets = game.bullets.filter(b => b.vx !== 0 || b.vy !== 0);
+
+            // Update particles
+            game.particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.1;
+                p.life -= 0.02;
+            });
+
+            game.particles = game.particles.filter(p => p.life > 0);
+
+            // Kiểm tra điều kiện thắng
+            const blueTowerCount = game.towers.filter(t => t.team === 'blue').length;
+            const redTowerCount = game.towers.filter(t => t.team === 'red').length;
+            const blueHeroCount = game.heroes.filter(h => h.team === 'blue').length;
+            const redHeroCount = game.heroes.filter(h => h.team === 'red').length;
+
+            if (blueTowerCount === 0) {
+                game.gameOver = true;
+                game.winner = 'red';
+                showGameOver('Đội Đỏ Thắng!', '#ff3333');
+            } else if (redTowerCount === 0) {
+                game.gameOver = true;
+                game.winner = 'blue';
+                showGameOver('Đội Xanh Thắng!', '#00ccff');
+            }
+
+            // Update UI
+            document.getElementById('blueTowers').textContent = `Trụ: ${blueTowerCount}`;
+            document.getElementById('redTowers').textContent = `Trụ: ${redTowerCount}`;
+        }
+
+        // Draw game
+        function draw() {
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Vẽ lưới nền
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // Vẽ towers
+            game.towers.forEach(t => t.draw());
+
+            // Vẽ heroes
+            game.heroes.forEach(h => h.draw());
+
+            // Vẽ bullets
+            game.bullets.forEach(b => {
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Vẽ particles
+            game.particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        function showGameOver(text, color) {
+            document.getElementById('statusText').textContent = text;
+            document.getElementById('statusText').style.color = color;
+            document.getElementById('gameStatus').style.display = 'block';
+        }
+
+        // Game loop
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        initGame();
+        gameLoop();
+    </script>
+</body>
+</html>
